@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { supabase } from '../lib/supabase.js';
 import { getProfile, missingSession } from '../lib/auth.js';
-import { getLang, t } from '../lib/legacy.js';
+import { getLang, getPref, setLang, setPref, t, UI_LANGS } from '../lib/legacy.js';
 import { BtnPrimary, BtnSecondary, Field, GoogleBtn, Msg } from '../components/ui.jsx';
+import { applyThemePrefs } from '../lib/theme.js';
 
 const EyeIcon = (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" /><circle cx="12" cy="12" r="3" /></svg>
@@ -12,7 +13,7 @@ function PwField({ id, label, placeholder, value, onChange, autoComplete, minLen
   const [show, setShow] = useState(false);
   return (
     <Field label={label}>
-      <span className="flex items-center gap-2 border-b-2 border-[var(--text)]">
+      <span className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-layout)] px-3">
         <input
           id={id} type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder} autoComplete={autoComplete} minLength={minLength} required
@@ -34,8 +35,21 @@ export default function Login({ onAuthed, recovering, onCancelRecovery }) {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [interfaceLang, setInterfaceLang] = useState(getLang());
+  const [theme, setTheme] = useState(getPref('theme'));
   const [recoveryUserId, setRecoveryUserId] = useState(null);
   const say = (text, kind = 'error') => setMsg({ kind, text });
+  const changeInterfaceLanguage = async (event) => {
+    const code = event.target.value;
+    await setLang(code);
+    setInterfaceLang(code);
+  };
+  const changeTheme = (event) => {
+    const value = event.target.value;
+    setPref('theme', value);
+    setTheme(value);
+    applyThemePrefs();
+  };
 
   // Password-recovery callback landing in this app (hash params).
   useEffect(() => {
@@ -198,6 +212,22 @@ export default function Login({ onAuthed, recovering, onCancelRecovery }) {
       <div className="auth-layout grid w-full">
         <div className="auth-form-wrap grid min-w-0">
           <section className="auth-card grid min-w-0 content-start gap-5 rounded-2xl border border-[var(--border-secondary)] bg-[var(--bg-container)] p-5 sm:p-7">
+            <div className="flex justify-end gap-1">
+              <label title={`${t('set.language')}: ${UI_LANGS.find(option => option.code === interfaceLang)?.label || interfaceLang}`} className="relative grid h-10 w-10 cursor-pointer place-items-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--fill)] hover:text-[var(--text)]">
+                <span className="sr-only">{t('set.language')}</span>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 0 20M12 2a15.3 15.3 0 0 0 0 20"/></svg>
+                <select id="auth-interface-language" value={interfaceLang} onChange={changeInterfaceLanguage} aria-label={t('set.language')} className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
+                  {UI_LANGS.map(option => <option key={option.code} value={option.code}>{option.label}</option>)}
+                </select>
+              </label>
+              <label title={`${t('set.theme')}: ${t(`set.theme.${theme}`)}`} className="relative grid h-10 w-10 cursor-pointer place-items-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--fill)] hover:text-[var(--text)]">
+                <span className="sr-only">{t('set.theme')}</span>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
+                <select id="auth-theme" value={theme} onChange={changeTheme} aria-label={t('set.theme')} className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
+                  {['system', 'light', 'dark'].map(option => <option key={option} value={option}>{t(`set.theme.${option}`)}</option>)}
+                </select>
+              </label>
+            </div>
             {(view === 'login' || view === 'register') && (
               <div role="tablist" aria-label={t('auth.switch.label')} className="grid grid-cols-2 rounded-lg bg-[var(--fill)] p-1">
                 {[
@@ -226,7 +256,7 @@ export default function Login({ onAuthed, recovering, onCancelRecovery }) {
           <form onSubmit={submitLogin} className="grid gap-4">
             <Field label={t('field.email')}>
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('ph.email')} autoComplete="email" required
-                className="w-full border-0 border-b-2 border-[var(--text)] bg-transparent px-0 py-3 text-sm text-[var(--text)] outline-none focus:ring-0 placeholder:text-[var(--text-tertiary)]" />
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-layout)] px-3 py-3 text-sm text-[var(--text)] outline-none focus:border-[var(--text-secondary)] focus:ring-0 placeholder:text-[var(--text-tertiary)]" />
             </Field>
             <PwField id="login-password" label={t('field.password')} placeholder={t('ph.password')} value={password} onChange={setPassword} autoComplete="current-password" />
             <div className="flex items-center justify-between text-sm">
@@ -252,11 +282,11 @@ export default function Login({ onAuthed, recovering, onCancelRecovery }) {
           <form onSubmit={submitRegister} className="grid gap-3">
             <Field label={t('field.fullName')}>
               <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('ph.fullName')} autoComplete="name" required
-                className="w-full border-0 border-b-2 border-[var(--text)] bg-transparent px-0 py-3 text-sm text-[var(--text)] outline-none focus:ring-0 placeholder:text-[var(--text-tertiary)]" />
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-layout)] px-3 py-3 text-sm text-[var(--text)] outline-none focus:border-[var(--text-secondary)] focus:ring-0 placeholder:text-[var(--text-tertiary)]" />
             </Field>
             <Field label={t('field.email')}>
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('ph.email')} autoComplete="email" required
-                className="w-full border-0 border-b-2 border-[var(--text)] bg-transparent px-0 py-3 text-sm text-[var(--text)] outline-none focus:ring-0 placeholder:text-[var(--text-tertiary)]" />
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-layout)] px-3 py-3 text-sm text-[var(--text)] outline-none focus:border-[var(--text-secondary)] focus:ring-0 placeholder:text-[var(--text-tertiary)]" />
             </Field>
             <PwField id="reg-password" label={t('field.password')} placeholder={t('ph.min8')} value={password} onChange={setPassword} autoComplete="new-password" minLength={8} />
             <PwField id="reg-confirm" label={t('field.confirmPassword')} placeholder={t('ph.repeatPassword')} value={confirm} onChange={setConfirm} autoComplete="new-password" />
@@ -276,7 +306,7 @@ export default function Login({ onAuthed, recovering, onCancelRecovery }) {
           {msg.kind === 'success' && <p className="text-sm text-[var(--ok-text)]">{msg.text}</p>}
           <form onSubmit={submitForgot} className="grid gap-4">
             <Field label={t('field.email')}>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('ph.email')} autoComplete="email" required className="w-full border-0 border-b-2 border-[var(--text)] bg-transparent px-0 py-3 text-sm text-[var(--text)] outline-none focus:ring-0 placeholder:text-[var(--text-tertiary)]" />
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('ph.email')} autoComplete="email" required className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-layout)] px-3 py-3 text-sm text-[var(--text)] outline-none focus:border-[var(--text-secondary)] focus:ring-0 placeholder:text-[var(--text-tertiary)]" />
             </Field>
             <BtnPrimary disabled={busy} className="!rounded-lg !py-2.5">{t('forgot.submit')}</BtnPrimary>
           </form>

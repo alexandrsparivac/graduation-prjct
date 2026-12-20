@@ -446,12 +446,6 @@ button:not(:disabled):active {
   border-radius: var(--radius-card);
 }
 
-/* Login and sign-up fields use straight underline rules. */
-input[class~="border-b-2"],
-span[class~="border-b-2"] {
-  border-radius: 0;
-}
-
 /* Reserve room for rounded navigation surfaces and their focus outline. */
 
 /* Mobile layout: keep navigation reachable and leave more room for content. */
@@ -874,8 +868,7 @@ h3 { font-size: 1rem; font-weight: 600; line-height: 1.4; }
 .auth-form-heading h1 { font-size: clamp(26px, 3vw, 32px); font-weight: 650; letter-spacing: -.04em; }
 .auth-form-wrap input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; }
 .auth-card input:not([type="checkbox"], [type="radio"]) { border-radius: var(--radius-control); background: var(--bg-layout); }
-.auth-card input:not([type="checkbox"], [type="radio"]):focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--text) 12%, transparent); }
-.auth-card span.border-b-2 { border: 0; }
+.auth-card input:not([type="checkbox"], [type="radio"]):focus { border-color: var(--text-secondary); box-shadow: none; }
 .auth-card button { min-height: 44px; border-radius: var(--radius-button) !important; }
 
 .settings-page { gap: clamp(20px, 3vw, 36px); }
