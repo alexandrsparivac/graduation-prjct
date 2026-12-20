@@ -94,6 +94,8 @@ export default function Login({ onAuthed, recovering, onCancelRecovery }) {
       const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (error) return say(error.message === 'Invalid login credentials' ? t('login.badCredentials') : error.message);
       await afterLogin(data.user);
+    } catch (error) {
+      say(error?.message || t('les.failed'));
     } finally {
       setBusy(false);
     }
@@ -118,6 +120,8 @@ export default function Login({ onAuthed, recovering, onCancelRecovery }) {
         return await afterLogin(data.user);
       }
       say(t('reg.created'), 'success');
+    } catch (error) {
+      say(error?.message || t('les.failed'));
     } finally {
       setBusy(false);
     }
@@ -125,13 +129,16 @@ export default function Login({ onAuthed, recovering, onCancelRecovery }) {
 
   const google = async () => {
     setBusy(true);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.origin + '/' },
-    });
-    if (error) {
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin + '/' },
+      });
+      if (error) say(error.message);
+    } catch (error) {
+      say(error?.message || t('les.failed'));
+    } finally {
       setBusy(false);
-      say(error.message);
     }
   };
 
@@ -202,26 +209,7 @@ export default function Login({ onAuthed, recovering, onCancelRecovery }) {
       transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
       className="auth-shell relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-4 py-8 sm:px-6 sm:py-12"
     >
-      <div className="auth-layout grid w-full gap-6 lg:gap-12">
-        <aside className="auth-promo" aria-label={t('auth.side.title')}>
-          <span className="auth-promo-mark" aria-hidden="true">
-            <svg viewBox="0 0 48 48" fill="none"><path d="M9 13.5c0-2.5 2-4.5 4.5-4.5H38v30H13.5A4.5 4.5 0 0 1 9 34.5v-21Z" stroke="currentColor" strokeWidth="2"/><path d="M9 14h25M16 20h14M16 26h10M16 32h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
-          </span>
-          <p className="auth-promo-eyebrow">{t('auth.side.eyebrow')}</p>
-          <h2>{t('auth.side.title')}</h2>
-          <p className="auth-promo-copy">{t('auth.side.sub')}</p>
-          <ol className="auth-promo-steps">
-            {[1, 2, 3].map((step) => (
-              <li key={step}>
-                <span className="auth-promo-step-number">0{step}</span>
-                <span><strong>{t(`auth.side.step${step}.title`)}</strong><small>{t(`auth.side.step${step}.sub`)}</small></span>
-              </li>
-            ))}
-          </ol>
-          <p className="auth-promo-footer">{t('auth.side.footer')}</p>
-          <span className="auth-promo-orbit auth-promo-orbit-one" aria-hidden="true" />
-          <span className="auth-promo-orbit auth-promo-orbit-two" aria-hidden="true" />
-        </aside>
+      <div className="auth-layout grid w-full">
         <div className="auth-header flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <img src="/img/logo-linguadeck.svg" alt="" className="h-8 w-8 rounded-lg" />
