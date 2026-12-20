@@ -1,5 +1,4 @@
-// User preferences that are not part of the learning data: theme, ambient
-// background animation, lesson translation visibility, speech rate and voice.
+// User preferences that are not part of the learning data: theme, lesson translation visibility, speech rate and voice.
 //
 // They live in localStorage so they apply before the first paint and work even
 // when signed out. The matching snippet in each page's <head> reads the same
@@ -12,19 +11,21 @@ const HEX_COLOR = /^#[\da-f]{6}$/i;
 
 export const DEFAULTS = {
   theme: 'system',          // 'system' | 'light' | 'dark'
-  headerLayout: 'left',     // 'left' | 'top'
   accent: 'violet',         // Persistent system-wide accent colour
-  bgWords: true,            // ambient background effects
   showTranslations: true,   // reveal the reading translation without asking
   speechRate: 'normal',     // 'slow' | 'normal' | 'fast'
-  speechVoice: 'male',      // 'male' | 'female'
-  lessonSections: BUILDER_SECTIONS.map(section => section.key)
+  speechVoice: 'female',    // 'female'
+  speechVoiceDefaultVersion: 2,
+  lessonSections: BUILDER_SECTIONS.map(section => section.key),
 };
 
 export const SPEECH_RATES = { slow: 0.72, normal: 0.95, fast: 1.15 };
-export const SPEECH_VOICES = ['male', 'female'];
+export const SPEECH_VOICES = ['female'];
 
 let cache = null;
+let userScope = null;
+
+const storageKey = () => userScope ? `${KEY}:${userScope}` : KEY;
 
 // Private browsing and locked-down profiles can make localStorage throw on
 // read or write. Preferences are a convenience, never a reason to break a page.
@@ -36,12 +37,18 @@ const store = {
 export function getPrefs() {
   if (cache) return cache;
   let saved = {};
-  try { saved = JSON.parse(store.get(KEY) || '{}'); } catch { /* corrupt value, ignore */ }
+  try { saved = JSON.parse(store.get(storageKey()) || '{}'); } catch { /* corrupt value, ignore */ }
   cache = { ...DEFAULTS, ...saved };
+  // Keep voice preferences created before the single female voice setting from
+  // lingering as the removed male option.
+  if (saved.speechVoiceDefaultVersion !== DEFAULTS.speechVoiceDefaultVersion) {
+    if (saved.speechVoice === 'male') cache.speechVoice = DEFAULTS.speechVoice;
+    cache.speechVoiceDefaultVersion = DEFAULTS.speechVoiceDefaultVersion;
+    store.set(storageKey(), JSON.stringify(cache));
+  }
   if (typeof cache.accent === 'string' && HEX_COLOR.test(cache.accent)) cache.accent = cache.accent.toLowerCase();
   else if (!ACCENTS.includes(cache.accent)) cache.accent = DEFAULTS.accent;
   if (!SPEECH_VOICES.includes(cache.speechVoice)) cache.speechVoice = DEFAULTS.speechVoice;
-  if (!['top', 'left'].includes(cache.headerLayout)) cache.headerLayout = DEFAULTS.headerLayout;
   const validSections = new Set(BUILDER_SECTIONS.map(section => section.key));
   cache.lessonSections = Array.isArray(cache.lessonSections)
     ? [...new Set(cache.lessonSections.filter(section => validSections.has(section)))]
@@ -51,6 +58,16 @@ export function getPrefs() {
 }
 
 export const getPref = key => getPrefs()[key];
+
+export function setPrefsUser(userId) {
+  const nextScope = userId || null;
+  if (userScope === nextScope && cache) return;
+  userScope = nextScope;
+  cache = null;
+  getPrefs();
+  applyPrefs();
+  listeners.forEach(fn => fn(cache));
+}
 
 /** Numeric synthesis rate for the neural voice, from the stored label. */
 export const speechRate = () => SPEECH_RATES[getPref('speechRate')] ?? SPEECH_RATES.normal;
@@ -64,7 +81,7 @@ export function onPrefsChange(fn) {
 }
 
 function persist() {
-  store.set(KEY, JSON.stringify(cache));
+  store.set(storageKey(), JSON.stringify(cache));
   applyPrefs();
   listeners.forEach(fn => fn(cache));
 }
@@ -96,8 +113,6 @@ export function applyPrefs() {
     root.style.removeProperty('--ant-primary');
     root.style.removeProperty('--ant-text-light-solid');
   }
-  root.classList.toggle('no-bg-words', !p.bgWords);
-  if (p.bgWords) ensureBackgroundWords();
 }
 
 function contrastText(hex) {
@@ -107,14 +122,4 @@ function contrastText(hex) {
   const whiteContrast = 1.05 / (luminance + 0.05);
   const darkContrast = (luminance + 0.05) / 0.059;
   return darkContrast > whiteContrast ? '#19182c' : '#ffffff';
-}
-
-/**
- * The ambient background is owned by the React frontend (AmbientGL), which
- * reads the `bgWords` preference itself. This stays a no-op so the shared
- * preferences module never touches page DOM from the old vanilla app.
- */
-let wordsMounted = false;
-function ensureBackgroundWords() {
-  wordsMounted = true;
 }

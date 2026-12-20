@@ -1,12 +1,12 @@
+import { t } from '../lib/legacy.js';
 import { motion } from 'framer-motion';
 import React, { useCallback, useState } from 'react';
-import { addNotification } from '../lib/notifications.js';
 
 export const rise = {
-  hidden: { opacity: 0, y: 14 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.46, ease: [0.22, 1, 0.36, 1] } },
+  hidden: { opacity: 0.7 },
+  show: { opacity: 1, transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] } },
 };
-export const list = { show: { transition: { staggerChildren: 0.045 } } };
+export const list = { show: { transition: { staggerChildren: 0 } } };
 
 export function PageHead({ title, sub }) {
   return (
@@ -19,7 +19,7 @@ export function PageHead({ title, sub }) {
 
 export function Panel({ children, className = '' }) {
   return (
-    <section className={`grid content-start gap-3 rounded-2xl border border-[var(--border-secondary)] bg-[var(--bg-container)] p-4 ${className}`}>
+    <section className={`page-section grid content-start gap-3 ${className}`}>
       {children}
     </section>
   );
@@ -39,6 +39,14 @@ export function Msg({ text }) {
   );
 }
 
+export const FilePicker = React.forwardRef(function FilePicker({ file, onChange, label, className = '', ...props }, ref) {
+  return <label className={`file-picker ${className}`}>
+    <span className="file-picker-action">{t('common.chooseFile')}</span>
+    <span className="file-picker-name">{file?.name || t('common.noFile')}</span>
+    <input {...props} ref={ref} type="file" className="sr-only" aria-label={label || t('common.chooseFile')} onChange={onChange} />
+  </label>;
+});
+
 export function Field({ label, children }) {
   return (
     <label className="grid gap-1.5 text-sm">
@@ -49,7 +57,7 @@ export function Field({ label, children }) {
 }
 
 export const inputCls =
-  'w-full rounded-lg border border-[var(--border)] bg-[var(--bg-container)] px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-tertiary)] focus:border-[var(--text-tertiary)] focus:outline-none';
+  'ui-input w-full rounded-lg border border-[var(--border)] bg-[var(--bg-container)] px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-tertiary)] focus:border-[var(--text-tertiary)] focus:outline-none';
 
 export function BtnPrimary({ children, className = '', ...rest }) {
   return (
@@ -73,9 +81,10 @@ export function BtnSecondary({ children, className = '', ...rest }) {
   );
 }
 
-export function BackLink({ children, onClick }) {
+export function BackLink({ children, onClick, disabled = false }) {
   return (
-    <button onClick={onClick} className="inline-flex items-center gap-1.5 text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--text)]">
+    <button type="button" onClick={onClick} disabled={disabled}
+      className="inline-flex w-fit items-center gap-1.5 text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--text)] disabled:cursor-not-allowed disabled:opacity-40">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
       {children}
     </button>
@@ -94,25 +103,18 @@ export function GoogleBtn({ children, className = '', ...rest }) {
   );
 }
 
-export function MotionView({ k, children }) {
+export function MotionView({ k, children, onBack, backDisabled = false }) {
   return (
-    <motion.main
-      key={k}
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -3, transition: { duration: 0.1, ease: [0.22, 1, 0.36, 1] } }}
-      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-      className="mx-auto grid w-full max-w-5xl flex-1 content-start gap-4 px-4 py-8"
-    >
+    <main key={k} className="page-fade mx-auto grid w-full max-w-5xl flex-1 content-start gap-4 px-4 py-8">
+      {onBack && <BackLink onClick={onBack} disabled={backDisabled}>{t('rev.back')}</BackLink>}
       {children}
-    </motion.main>
+    </main>
   );
 }
 
 export function useToast() {  const [toast, setToast] = useState(null);
   const show = useCallback((text, kind = 'success') => {
     setToast({ text, kind, id: Date.now() });
-    addNotification(text, kind);
   }, []);
   React.useEffect(() => {
     if (!toast) return undefined;

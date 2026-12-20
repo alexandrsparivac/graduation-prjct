@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { adminApi } from '../lib/admin.js';
-import { Panel, PanelTitle, BtnSecondary, Msg, inputCls, useToast } from '../components/ui.jsx';
+import { Panel, PanelTitle, BtnSecondary, inputCls, useToast } from '../components/ui.jsx';
 import { t, getLang, langMeta } from '../lib/legacy.js';
 
 const FILTERS = [
@@ -32,7 +32,7 @@ function Badge({ kind, children }) {
       ? 'border-[var(--danger-border)] bg-[var(--danger-bg)] text-[var(--danger-text)]'
       : 'border-[var(--border)] text-[var(--text-secondary)]';
   return (
-    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${cls}`}>
+    <span className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-[11px] font-semibold ${cls}`}>
       {children}
     </span>
   );
@@ -121,7 +121,7 @@ function Users({ toast }) {
                 key={u.id} onClick={() => openDetail(u.id)}
                 className={`flex items-center gap-3 rounded-xl border p-2.5 text-left transition-colors ${selectedId === u.id ? 'border-[var(--primary)] bg-[var(--fill)]' : 'border-[var(--border-secondary)] hover:border-[var(--text-tertiary)]'}`}
               >
-                <span aria-hidden="true" className="grid h-9 w-9 flex-none place-items-center rounded-full bg-[var(--fill-strong)] text-sm font-bold text-[var(--text-secondary)]">
+                <span aria-hidden="true" className="grid h-9 w-9 flex-none place-items-center rounded-lg bg-[var(--fill-strong)] text-sm font-bold text-[var(--text-secondary)]">
                   {((u.full_name || u.email || '?').trim()[0] || '?').toUpperCase()}
                 </span>
                 <span className="grid min-w-0 flex-1">
@@ -326,7 +326,7 @@ function Catalog({ toast }) {
           {data.languages.map((l) => {
             const iso = langMeta(l.code)?.flag || l.code;
             return (
-              <span key={l.code} title={t('admin.catalog.lessonsFor', { name: l.name, n: data.lessonsByLang[l.code] || 0 })} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-2.5 py-1 text-xs">
+              <span key={l.code} title={t('admin.catalog.lessonsFor', { name: l.name, n: data.lessonsByLang[l.code] || 0 })} className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs">
                 <img src={`/img/flags/${iso}.svg`} alt="" aria-hidden="true" loading="lazy" className="h-3 w-[18px] rounded-[2px] object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
                 {l.code.toUpperCase()} · {data.lessonsByLang[l.code] || 0}
               </span>
@@ -360,7 +360,7 @@ function Catalog({ toast }) {
                   ) : (
                     <>
                       <div className="flex flex-wrap gap-1.5">
-                        {(d.topics || []).map((tp) => <span key={tp} className="rounded-full bg-[var(--fill)] px-2.5 py-1 text-xs">{tp}</span>)}
+                        {(d.topics || []).map((tp) => <span key={tp} className="rounded-lg bg-[var(--fill)] px-2.5 py-1 text-xs">{tp}</span>)}
                       </div>
                       <div><BtnSecondary onClick={() => { setEditing(d.slug); setEditTopics((d.topics || []).join('\n')); }} className="w-auto px-4 text-xs">{t('admin.catalog.editSubjects')}</BtnSecondary></div>
                     </>
@@ -431,14 +431,15 @@ export default function Admin() {
     { id: 'activity', labelKey: 'admin.tab.activity' },
   ]), []);
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }} className="grid gap-4">
+    <motion.div initial={{ opacity: 0.7 }} animate={{ opacity: 1 }} transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }} className="grid gap-4">
       {toastNode}
+      <h1 className="route-title">{t('admin.title')}</h1>
       <p className="text-sm text-[var(--text-secondary)]">{t('admin.sub')}</p>
       <div role="tablist" aria-label={t('admin.tabs.label')} className="flex flex-wrap gap-2">
         {tabs.map((tb) => (
           <button
             key={tb.id} role="tab" aria-selected={tab === tb.id} onClick={() => setTab(tb.id)}
-            className={`rounded-full px-4 py-2 text-sm transition-colors ${tab === t.id ? 'bg-[var(--primary)] font-semibold text-[var(--on-primary)]' : 'border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text)]'}`}
+            className={`rounded-lg px-4 py-2 text-sm transition-colors ${tab === t.id ? 'bg-[var(--primary)] font-semibold text-[var(--on-primary)]' : 'border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text)]'}`}
           >
             {t(tb.labelKey)}
           </button>

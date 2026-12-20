@@ -1,30 +1,52 @@
+import Scenarios from './pages/Scenarios.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { supabase } from './lib/supabase.js';
+import { recoveryCallback, supabase } from './lib/supabase.js';
 import { getProfile } from './lib/auth.js';
-import { t, languageName, onPrefsChange, getPref } from './lib/legacy.js';
+import { t, onPrefsChange, setPrefsUser } from './lib/legacy.js';
 import { applyThemePrefs } from './lib/theme.js';
-import { resolveActiveLanguage } from './lib/lang.js';
 import { useI18nReady, useI18n } from './lib/i18n.jsx';
-import AmbientGL from './components/AmbientGL.jsx';
+import Admin from './pages/Admin.jsx';
 import { LoadingOverlay } from './components/LoadingIndicator.jsx';
 import Topbar from './components/Topbar.jsx';
-import { MotionView, ErrorBoundary } from './components/ui.jsx';import Dashboard from './pages/Dashboard.jsx';
+import { MotionView, ErrorBoundary } from './components/ui.jsx';
+import HomeLearningRecommendations from './components/HomeLearningRecommendations.jsx';
+import WeeklyStudyPlan from './components/WeeklyStudyPlan.jsx';
+import Progress from './pages/Progress.jsx';
 import Lessons from './pages/Lessons.jsx';
 import Review from './pages/Review.jsx';
 import Login from './pages/Login.jsx';
 import Onboarding from './pages/Onboarding.jsx';
 import Settings from './pages/Settings.jsx';
 import Lesson from './pages/Lesson.jsx';
-import Guide from './pages/Guide.jsx';
 import Docs from './pages/Docs.jsx';
 import Vocab from './pages/Vocab.jsx';
-import Plan from './pages/Plan.jsx';
 import Pronunciation from './pages/Pronunciation.jsx';
-import Notifications from './pages/Notifications.jsx';
 import { isAiQuotaReached } from './lib/ai-quota.js';
 
-const APP_VIEWS = new Set(['dashboard', 'lessons', 'guide', 'docs', 'onboarding', 'settings', 'review', 'lesson', 'vocab', 'plan', 'pronunciation', 'notifications']);
+const APP_VIEWS = new Set(['dashboard', 'progress', 'study-plan', 'lessons', 'docs', 'onboarding', 'settings', 'review', 'lesson', 'vocab', 'scenarios', 'pronunciation']);
+
+function StudyPlanShortcut({ onClick }) {
+  return (
+    <button type="button" onClick={onClick}
+      className="mb-4 flex w-full items-center justify-between gap-4 rounded-xl border border-[var(--border-secondary)] bg-[var(--bg-container)] p-4 text-left transition-colors hover:border-[var(--primary)] hover:bg-[var(--fill)]">
+      <span className="flex min-w-0 items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[var(--fill)] text-[var(--primary)]" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18M8 14h2m4 0h2m-8 3h2" />
+          </svg>
+        </span>
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold">{t('plan.shortcutTitle')}</span>
+          <span className="mt-0.5 block text-xs text-[var(--text-secondary)]">{t('plan.shortcutDescription')}</span>
+        </span>
+      </span>
+      <svg className="shrink-0 text-[var(--text-secondary)]" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="m9 18 6-6-6-6" />
+      </svg>
+    </button>
+  );
+}
 
 function ChatGPTIcon() {
   return (
@@ -33,23 +55,19 @@ function ChatGPTIcon() {
 }
 
 function Footer({ onDoc, layout = 'top' }) {
-  const badge = (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-secondary)] bg-[var(--bg-container)] px-2.5 py-1">
-      <ChatGPTIcon />
-      <span>{t('foot.generated')}</span>
-    </span>
-  );
-  const links = (
-    <span className="flex flex-wrap items-center gap-x-5 gap-y-2">
-      <button onClick={() => onDoc('terms')} className="hover:text-[var(--text-secondary)]">{t('foot.terms')}</button>
-      <button onClick={() => onDoc('priv')} className="hover:text-[var(--text-secondary)]">{t('foot.privacy')}</button>
-    </span>
-  );
   return (
-    <footer className={`mx-auto w-full max-w-5xl px-4 ${layout === 'left' ? 'flex flex-1 items-end' : 'border-t border-[var(--border-secondary)] pt-4 pb-8'}`}>
-      <div className={`flex w-full flex-wrap items-center justify-between gap-x-5 gap-y-2 text-xs text-[var(--text-tertiary)] ${layout === 'left' ? 'pb-2' : ''}`}>
-        {layout !== 'left' && badge}
-        {layout !== 'left' && links}
+    <footer className={`app-footer ${layout === 'left' ? 'app-footer-left' : ''}`}>
+      <div className="app-footer-inner">
+        <div className="app-footer-meta">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <span>© {new Date().getFullYear()} LinguaDeck</span>
+            <nav aria-label={t('terms.pageTitle')} className="flex items-center gap-4">
+              <button type="button" onClick={() => onDoc('terms')} className="transition-colors hover:text-[var(--text)]">{t('foot.terms')}</button>
+              <button type="button" onClick={() => onDoc('priv')} className="transition-colors hover:text-[var(--text)]">{t('foot.privacy')}</button>
+            </nav>
+          </div>
+          <span className="app-footer-ai"><ChatGPTIcon /><span>{t('foot.generated')}</span></span>
+        </div>
       </div>
     </footer>
   );
@@ -60,47 +78,85 @@ export default function App() {
   const { lang } = useI18n();
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
+  const [recovering, setRecovering] = useState(false);
   const [checking, setChecking] = useState(true);
   const [view, setView] = useState('dashboard');
-  const [headerLayout, setHeaderLayout] = useState(() => getPref('headerLayout'));
   const [obAdd, setObAdd] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [lessonParams, setLessonParams] = useState(null);
-  const [vocabQuery, setVocabQuery] = useState('');
+  const [reviewMode, setReviewMode] = useState('srs');
   const [settingsTab, setSettingsTab] = useState('profile');
   const [showProfileWelcome, setShowProfileWelcome] = useState(false);
   const [showQuotaNotice, setShowQuotaNotice] = useState(() => isAiQuotaReached(t('les.quota')));
+  const viewHistory = useRef([]);
+  const previousView = useRef('dashboard');
+  const [canGoBack, setCanGoBack] = useState(false);
   const nav = (v) => {
     if (v !== 'onboarding') setObAdd(false);
     if (v === 'settings') setSettingsTab('profile');
-    if (v === 'vocab') setVocabQuery('');
+    if (v === 'admin' && !profile?.is_admin) return;
     setView(v);
   };
+
+  const activeView = APP_VIEWS.has(view) || (view === 'admin' && profile?.is_admin) ? view : 'dashboard';
+  useEffect(() => {
+    viewHistory.current = [];
+    previousView.current = activeView;
+    setCanGoBack(false);
+  }, [user?.id]);
+  useEffect(() => {
+    if (previousView.current === activeView) return;
+    viewHistory.current.push(previousView.current);
+    if (viewHistory.current.length > 30) viewHistory.current.shift();
+    previousView.current = activeView;
+    setCanGoBack(true);
+  }, [activeView]);
+  const goBack = () => {
+    const target = viewHistory.current.pop() || 'dashboard';
+    previousView.current = target;
+    setCanGoBack(viewHistory.current.length > 0);
+    setView(target);
+  };
+  const backProps = { onBack: goBack, backDisabled: !canGoBack };
 
   // SPA navigation keeps the scroll offset; every view starts at the top.
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [view]);
+  }, [activeView]);
   const startLesson = (p) => {
     setLessonParams(p);
     setView('lesson');
   };
-  const [doc, setDoc] = useState('faq');
-  const [activeLang, setActiveLang] = useState(null);
-  const langsRef = useRef([]);
-  const [dashTick, setDashTick] = useState(0);
-  const firstDash = useRef(true);
+  const [doc, setDoc] = useState('terms');
+
+  useEffect(() => {
+    setPrefsUser(user?.id || null);
+  }, [user?.id]);
 
   useEffect(() => {
     applyThemePrefs();
     const off = onPrefsChange(() => {
       applyThemePrefs();
-      setHeaderLayout(getPref('headerLayout'));
     });
-    supabase.auth.getUser().then(({ data }) => {
-      setUser(data.user || null);
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      const account = session?.user;
+      if (!account) {
+        sessionStorage.removeItem('pw-recovery');
+        setRecovering(false);
+        setUser(null);
+        setLessonParams(null);
+        setLibraryOpen(false);
+        if (event === 'SIGNED_OUT') setView('dashboard');
+      } else {
+        const reset = event === 'PASSWORD_RECOVERY' ||
+          (event === 'INITIAL_SESSION' && recoveryCallback) ||
+          sessionStorage.getItem('pw-recovery') === account.id;
+        if (reset) sessionStorage.setItem('pw-recovery', account.id);
+        setRecovering(reset);
+        setUser(reset ? null : account);
+      }
       setChecking(false);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => setUser(session?.user || null));
     return () => { off(); sub.subscription.unsubscribe(); };
   }, []);
 
@@ -119,15 +175,20 @@ export default function App() {
   useEffect(() => {
     if (!user) {
       setProfile(null);
+      setObAdd(false);
       return;
     }
-    getProfile(user.id).then(setProfile).catch(() => setProfile(null));
-    supabase.from('user_languages').select('language_code, level').eq('user_id', user.id).order('created_at')
-      .then(({ data }) => {
-        langsRef.current = data || [];
-        setActiveLang(resolveActiveLanguage(langsRef.current));
-      });
-  }, [user]);
+    let alive = true;
+    getProfile(user.id).then((data) => {
+      if (!alive) return;
+      setProfile(data);
+      if (!data?.onboarding_done) {
+        setObAdd(false);
+        setView('onboarding');
+      }
+    }).catch(() => { if (alive) setProfile(null); });
+    return () => { alive = false; };
+  }, [user?.id]);
 
   // Re-citim profilul la intrarea în setări, ca un flag setat
   // recent (is_admin) să fie văzut imediat, nu doar după re-login.
@@ -137,41 +198,33 @@ export default function App() {
     }
   }, [view, user]);
 
-  // Re-mount the dashboard on every visit (except the first) so it never
-  // shows stale numbers: it keeps data in state and only refetches when
-  // its key (user/reload) changes, so navigation alone left old values up.
   useEffect(() => {
-    if (view !== 'dashboard') return;
-    if (firstDash.current) {
-      firstDash.current = false;
+    if (!user && activeView !== 'docs') {
+      document.title = t('login.pageTitle').replace(' · ', ' - ');
       return;
     }
-    setDashTick((t) => t + 1);
-  }, [view]);
-  // The language can be switched in Settings; re-resolve on every navigation
-  // so the header capsule never shows a stale language.
-  useEffect(() => {
-    if (langsRef.current.length) setActiveLang(resolveActiveLanguage(langsRef.current));
-  }, [view]);
-
-  useEffect(() => {
-    if (view === 'lesson') return; // the runner sets its own lesson title
+    if (activeView === 'lesson') return; // the runner sets its own lesson title
     const raw =
-      view === 'dashboard' ? t('nav.dashboard')
-      : view === 'lessons' ? t('les.page.title')
-      : view === 'guide' ? t('nav.guide')
-      : view === 'settings' ? t('set.title')
-      : view === 'review' ? t('dash.review.title')
-      : view === 'vocab' ? t('voc.title')
-      : view === 'plan' ? t('plan.pageTitle')
-      : view === 'pronunciation' ? t('pron.pageTitle')
-      : view === 'notifications' ? t('notifications.pageTitle')
-      : view === 'onboarding' ? t('ob.pageTitle')
-      : view === 'docs' ? t({ faq: 'faq.pageTitle', terms: 'terms.pageTitle', priv: 'priv.pageTitle' }[doc])
+      activeView === 'dashboard' ? t('nav.home') : activeView === 'progress' ? t('nav.dashboard') : activeView === 'admin' ? t('admin.title')
+      : activeView === 'lessons' ? t('les.page.title')
+      : activeView === 'settings' ? t('set.title')
+      : activeView === 'review' ? t('dash.review.start')
+      : activeView === 'vocab' ? t('voc.title')
+      : activeView === 'scenarios' ? t('scenario.title')
+      : activeView === 'pronunciation' ? t('pron.pageTitle')
+      : activeView === 'onboarding' ? t('ob.pageTitle')
+      : activeView === 'docs' ? t({ terms: 'terms.pageTitle', priv: 'priv.pageTitle' }[doc])
       : t('login.pageTitle');
-    document.title = raw.includes('LD Platform') ? raw.replace(' · ', ' - ') : `${raw} - LD Platform`;
-  }, [view, doc, lang]);
+    document.title = raw.includes('LinguaDeck') ? raw.replace(' · ', ' - ') : `${raw} - LinguaDeck`;
+  }, [activeView, doc, lang, user?.id]);
 
+  const progressActions = {
+    onReview: (mode = 'srs') => { setReviewMode(mode); setView('review'); },
+    onOpenVocabulary: () => setView('vocab'),
+    onStartLesson: startLesson,
+    onAddLanguage: () => { setObAdd(true); setView('onboarding'); },
+    onChooseDomains: () => { setSettingsTab('study'); setView('settings'); },
+  };
   const goLogin = () => setView('login');
   const goDoc = (d) => { setDoc(d); setView('docs'); };
 
@@ -181,7 +234,6 @@ export default function App() {
   if (user && profile?.is_banned) {
     return (
       <div className="flex min-h-screen flex-col">
-        <AmbientGL />
         <div className="mx-auto grid w-full max-w-5xl flex-1 content-center gap-4 px-4 py-8">
           <div className="grid justify-items-center gap-3 rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-bg)] p-8 text-center">
             <h1 className="text-xl font-bold text-[var(--danger-text)]">{t('admin.banned.title')}</h1>
@@ -205,7 +257,6 @@ export default function App() {
   if (!user) {
     return (
       <div className="flex min-h-screen flex-col">
-        <AmbientGL />
         {view === 'docs' ? (
           <>
             <div className="mx-auto w-full max-w-5xl px-4 pt-6">
@@ -213,7 +264,7 @@ export default function App() {
                 ← {t('set.back')}
               </button>
             </div>
-            <MotionView k={`docs-${doc}`}>
+            <MotionView {...backProps} k={`docs-${doc}`}>
               <Docs doc={doc} />
             </MotionView>
             <Footer onDoc={goDoc} />
@@ -221,17 +272,18 @@ export default function App() {
         ) : (
           <>
             <Login
+              recovering={recovering}
+              onCancelRecovery={() => supabase.auth.signOut({ scope: 'local' })}
               onAuthed={async (route) => {
-                if (route === 'onboarding') {
-                  setView('onboarding');
-                  return;
-                }
-                const { data: { user: u } } = await supabase.auth.getUser();
+                const { data: { session } } = await supabase.auth.getSession();
+                const u = session?.user;
+                if (!u) return;
+                setRecovering(false);
                 setUser(u);
-                setView('dashboard');
+                setView(route === 'onboarding' ? 'onboarding' : 'dashboard');
               }}
             />
-            {/* No footer on the login screen, like the original. */}
+            <Footer onDoc={goDoc} />
           </>
         )}
       </div>
@@ -239,9 +291,8 @@ export default function App() {
   }
 
   return (
-    <div className={`min-h-screen ${headerLayout === 'left' ? 'flex' : 'flex flex-col'}`}>
-      <AmbientGL />
-      <Topbar layout={headerLayout} user={user} profile={profile} view={view === 'lesson' ? 'lessons' : APP_VIEWS.has(view) ? view : 'dashboard'} onNav={nav} activeLang={activeLang} onStartLesson={startLesson} onSearchVocabulary={(query) => { setVocabQuery(query); setView('vocab'); }} />
+    <div className="app-shell min-h-screen flex flex-col">
+      <Topbar user={user} profile={profile} view={activeView} onNav={nav} />
       {showQuotaNotice && (
         <motion.div
           role="status"
@@ -254,97 +305,71 @@ export default function App() {
           <button type="button" onClick={() => setShowQuotaNotice(false)} aria-label={t('common.close')} className="shrink-0 rounded px-1 font-semibold hover:bg-black/5">×</button>
         </motion.div>
       )}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="app-main flex min-w-0 flex-1 flex-col">
       <AnimatePresence mode="wait">
-        {view === 'dashboard' && (
-          <MotionView key="dashboard">
-            <ErrorBoundary key={`dash-boundary-${user.id}-${dashTick}`}>
-              <Dashboard key={`${user.id}-${dashTick}`} user={user} onReview={() => setView('review')} onOpenVocabulary={() => { setVocabQuery(''); setView('vocab'); }} onStartLesson={startLesson} />
+        {activeView === 'admin' && profile?.is_admin && <MotionView {...backProps} key="admin"><Admin /></MotionView>}
+        {['dashboard', 'progress'].includes(activeView) && (
+          <MotionView {...backProps} key={activeView}>
+            <ErrorBoundary key={user.id}>
+             {activeView === 'dashboard' && <>
+              <StudyPlanShortcut onClick={() => nav('study-plan')} />
+               <HomeLearningRecommendations userId={user.id} onOpenReview={() => { setReviewMode('mistakes'); setView('review'); }} />
+             </>}
+             {activeView === 'progress' && <StudyPlanShortcut onClick={() => nav('study-plan')} />}
+              <Progress key={user.id} user={user} home={activeView === "dashboard"} {...progressActions} />
             </ErrorBoundary>
           </MotionView>
         )}
-        {view === 'review' && (
-          <MotionView key="review">
-            <div>
-              <button onClick={() => setView('dashboard')} className="inline-flex items-center gap-1.5 text-sm text-[var(--text-secondary)] hover:text-[var(--text)]">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
-                {t('rev.back')}
-              </button>
-            </div>
-            <Review key={user.id} user={user} onExit={(route) => setView(route === 'onboarding' ? 'onboarding' : 'dashboard')} />
+        {activeView === 'study-plan' && (
+          <MotionView {...backProps} key="study-plan">
+            <WeeklyStudyPlan userId={user.id} onStartLesson={startLesson}
+             onOpenReview={mode => { setReviewMode(mode); setView('review'); }} />
           </MotionView>
         )}
-        {view === 'lessons' && (
-          <MotionView key="lessons">
-            <Lessons key={user.id} onStartLesson={startLesson} />
+        {activeView === 'review' && (
+          <MotionView {...backProps} key="review">
+            <Review key={`${user.id}-${reviewMode}`} user={user} initialMode={reviewMode} onStartLesson={startLesson}
+              onExit={(route) => setView(route === 'onboarding' ? 'onboarding' : 'vocab')} />
           </MotionView>
         )}
-        {view === 'pronunciation' && (
-          <MotionView key="pronunciation">
-            <Pronunciation key={user.id} user={user} />
+        {activeView === 'lessons' && (
+          <MotionView {...backProps} key="lessons">
+            <Lessons key={user.id} userId={user.id} libraryOpen={libraryOpen} onLibraryChange={setLibraryOpen} onStartLesson={startLesson} />
           </MotionView>
         )}
-        {view === 'notifications' && (
-          <MotionView key="notifications">
-            <Notifications />
+        {activeView === 'scenarios' && <MotionView {...backProps} key="scenarios"><Scenarios key={user.id} user={user} /></MotionView>}
+        {activeView === 'pronunciation' && (
+          <MotionView {...backProps} key="pronunciation">
+            <button className="mb-4 rounded-xl bg-[var(--fill)] px-4 py-3 text-sm font-semibold" onClick={() => setView('scenarios')}>{t('scenario.title')} →</button>
+            <Pronunciation key={user.id} />
           </MotionView>
         )}
-        {view === 'plan' && (
-          <MotionView key="plan">
-            <Plan user={user} onStartLesson={startLesson} />
+        {activeView === 'vocab' && (
+          <MotionView {...backProps} key="vocab">
+            <button className="mb-4 rounded-xl bg-[var(--fill)] px-4 py-3 text-sm font-semibold" onClick={() => setView('review')}>{t('dash.review.start')} →</button>
+            <Vocab user={user} key={user.id} />
           </MotionView>
         )}
-        {view === 'vocab' && (
-          <MotionView key="vocab">
-            <Vocab key={user.id} initialQuery={vocabQuery} />
-          </MotionView>
-        )}
-        {view === 'guide' && (
-          <MotionView key="guide">
-          <Guide onOpenLessons={() => setView('lessons')} onOpenDashboard={() => setView('dashboard')} onOpenPractice={() => setView('pronunciation')} />
-          </MotionView>
-        )}
-        {view === 'onboarding' && (
-          <MotionView key={`onboarding-${obAdd ? 'add' : 'fresh'}`}>
+        {activeView === 'onboarding' && (
+          <MotionView {...backProps} key={`onboarding-${obAdd ? 'add' : 'fresh'}`}>
             <Onboarding key={obAdd ? 'add' : 'fresh'} add={obAdd} onDone={(route) => {
-              supabase.from('user_languages').select('language_code, level').eq('user_id', user.id).order('created_at')
-                .then(({ data }) => {
-                  const langs = data || [];
-                  const active = localStorage.getItem('activeLanguage');
-                  setActiveLang(langs.find((l) => l.language_code === active) || langs[0] || null);
-                  if (!obAdd) {
-                    const promptKey = `ld-profile-welcome:${user.id}`;
-                    let alreadyShown = false;
-                    try { alreadyShown = localStorage.getItem(promptKey) === '1'; } catch { /* show for this session */ }
-                    if (!alreadyShown) {
-                      try { localStorage.setItem(promptKey, '1'); } catch { /* session state still prevents repeats */ }
-                      setShowProfileWelcome(true);
-                      setView('dashboard');
-                      return;
-                    }
-                  }
-                  setObAdd(false);
-                  setView(route);
-                });
+              setObAdd(false);
+              setView(route);
             }} />
           </MotionView>
         )}
-        {view === 'docs' && (
-          <MotionView key={`docs-${doc}`}>
+        {activeView === 'docs' && (
+          <MotionView {...backProps} key={`docs-${doc}`}>
             <Docs doc={doc} />
           </MotionView>
         )}
-        {view === 'settings' && (
-          <MotionView key="settings">
-          <Settings key={user.id} user={user} isAdmin={profile?.is_admin === true} initialTab={settingsTab} onAddStudyLanguage={() => { setObAdd(true); setView('onboarding'); }} onSignedOut={() => { setUser(null); setActiveLang(null); setView('login'); }} onProfileSaved={() => { getProfile(user.id).then(setProfile).catch(() => {}); }} />
+        {activeView === 'settings' && (
+          <MotionView {...backProps} key="settings">
+          <Settings key={user.id} user={user} tab={settingsTab} setTab={setSettingsTab} onAddStudyLanguage={() => { setObAdd(true); setView('onboarding'); }} onSignedOut={() => { setUser(null); setView('login'); }} onProfileSaved={() => getProfile(user.id, { fresh: true }).then(setProfile).catch(() => {})} />
           </MotionView>
         )}
-        {view === 'lesson' && lessonParams && (
-          <MotionView key={`lesson-${lessonParams.lang}-${lessonParams.domain}-${lessonParams.topic}-${lessonParams.level}`}>
-            <button onClick={() => setView('lessons')} className="inline-flex w-fit items-center gap-1.5 text-sm text-[var(--text-secondary)] hover:text-[var(--text)]">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
-              {t('rev.back')}
-            </button>
+        {activeView === 'lesson' && lessonParams && (
+          <MotionView {...backProps} key={`lesson-${lessonParams.lang}-${lessonParams.domain}-${lessonParams.topic}-${lessonParams.level}`}>
             <ErrorBoundary key={`lesson-boundary-${lessonParams.lang}-${lessonParams.domain}-${lessonParams.topic}-${lessonParams.level}`}>
             <Lesson
               key={`${lessonParams.lang}|${lessonParams.domain}|${lessonParams.topic}|${lessonParams.level}`}
@@ -353,7 +378,6 @@ export default function App() {
               onExit={(route) => {
                 if (route === 'login') {
                   setUser(null);
-                  setActiveLang(null);
                   setView('login');
                 } else {
                   setView('lessons');
@@ -394,7 +418,7 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
-      <Footer onDoc={goDoc} layout={headerLayout} />
+      <Footer onDoc={goDoc} />
       </div>
     </div>
   );

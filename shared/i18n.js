@@ -9,6 +9,7 @@
 
 import ro from './i18n/ro.js';
 import roCatalog from './catalog/ro.js';
+import { FEATURE_TRANSLATIONS } from './feature-translations.js';
 import { localizedDomain, localizedTopic } from './catalog-labels.js';
 
 // Every language the interface can be switched to. `dir` is only set where it
@@ -47,7 +48,7 @@ const FALLBACK_CHAIN = ['en', 'ro'];
 const STORE_KEY = 'uiLang';
 
 const KNOWN = new Set(UI_LANGS.map(l => l.code));
-const loaded = { ro };
+const loaded = { ro: { ...FEATURE_TRANSLATIONS.ro, ...ro } };
 const catalogs = { ro: roCatalog };
 const inFlight = {};
 
@@ -75,10 +76,13 @@ async function load(code) {
   if (loaded[code] && catalogs[code]) return loaded[code];
   if (!inFlight[code]) {
     const strings = import(`./i18n/${code}.js`)
-      .then(m => { loaded[code] = m.default; return m.default; })
+      .then(m => {
+        loaded[code] = { ...FEATURE_TRANSLATIONS[code], ...m.default };
+        return loaded[code];
+      })
       .catch(err => {
         console.warn(`No translation file for "${code}":`, err.message);
-        loaded[code] = {};
+        loaded[code] = FEATURE_TRANSLATIONS[code] || {};
         return loaded[code];
       });
     const catalog = import(`./catalog/${code}.js`)
@@ -104,13 +108,27 @@ export function languageName(code, locale = current) {
 
 // Database translations can also cover fields added outside the original seed.
 // Bundled catalogs keep the UI working before migration 006 is installed.
-export async function loadCatalogTranslations(sb) {
+// Catalog overrides are shared across pages. Reuse concurrent reads and a
+// short successful cache; failures remain immediately retryable.
+const catalogRequests = new WeakMap();
+export function loadCatalogTranslations(sb, { force = false } = {}) {
   const code = current;
-  const { data, error } = await sb.from('domain_translations')
-    .select('domain_slug, name, description, topics').eq('language_code', code);
-  if (!error && data?.length) {
-    catalogs[code] = { ...catalogs[code], ...Object.fromEntries(data.map(d => [d.domain_slug, d])) };
-  }
+  let cache = catalogRequests.get(sb);
+  if (!cache) { cache = new Map(); catalogRequests.set(sb, cache); }
+  const saved = cache.get(code);
+  if (saved?.pending || (!force && saved?.expires > Date.now())) return saved.promise;
+  const entry = { pending: true, expires: 0, promise: null };
+  entry.promise = (async () => {
+    const { data, error } = await sb.from('domain_translations')
+      .select('domain_slug, name, description, topics').eq('language_code', code);
+    if (error) return;
+    if (data?.length) {
+      catalogs[code] = { ...catalogs[code], ...Object.fromEntries(data.map(d => [d.domain_slug, d])) };
+    }
+    entry.expires = Date.now() + 30000;
+  })().finally(() => { entry.pending = false; });
+  cache.set(code, entry);
+  return entry.promise;
 }
 
 // Plural form index. Romanian, Russian and Ukrainian need three forms; Polish

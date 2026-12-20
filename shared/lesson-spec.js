@@ -12,7 +12,6 @@ export const LESSON_SPEC = Object.freeze({
   grammarExamples: 4,
   grammarPractice: 4,
   listening: 5,
-  speaking: 6,
   quiz: 8,
   tips: 4,
 });

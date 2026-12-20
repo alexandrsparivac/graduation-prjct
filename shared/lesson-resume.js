@@ -28,6 +28,14 @@ export function contentVersion(content) {
 }
 
 export function restoreLessonDraft(draft, { content, flow, nativeLanguage }) {
+  // Old drafts counted pronunciation screens between listening and the quiz.
+  const removed = content.speaking?.length || 0;
+  if (removed && draft?.totalSteps === flow.length + removed && Number.isInteger(draft.stepIdx)) {
+    const start = flow.findIndex(step => ['quiz', 'tips', 'results'].includes(step.kind));
+    if (start >= 0 && draft.stepIdx >= start) {
+      draft = { ...draft, stepIdx: Math.max(start, draft.stepIdx - removed) };
+    }
+  }
   if (draft?.version !== 1 || draft.nativeLanguage !== nativeLanguage
     || draft.contentVersion !== contentVersion(content)
     || !Number.isInteger(draft.stepIdx) || draft.stepIdx < 1 || draft.stepIdx >= flow.length) return null;
@@ -104,7 +112,7 @@ export function latestLessonDrafts(userId, progress = []) {
 
 export function createLessonResume(sb, {
   userId, lessonId, nativeLanguage, content, flow, params, delay = 600,
-  fetchImpl = fetch, attemptSubmit = null,
+  fetchImpl = fetch, attemptSubmit = null, localOnly = false,
 }) {
   const version = contentVersion(content);
   let timer = null;
@@ -113,6 +121,7 @@ export function createLessonResume(sb, {
   let finished = false;
   let attemptId = crypto.randomUUID();
   const enqueue = row => {
+    if (localOnly) return Promise.resolve();
     queue = queue.catch(() => {}).then(async () => {
       const { error } = await sb.from('user_progress').upsert({ user_id: userId, lesson_id: lessonId, ...row },
         { onConflict: 'user_id,lesson_id' });
@@ -136,7 +145,7 @@ export function createLessonResume(sb, {
   return {
     async load() {
       const local = read(userId)[lessonId];
-      const { data: remote, error } = await sb.from('user_progress').select('resume_state, resume_updated_at')
+      const { data: remote, error } = localOnly ? {} : await sb.from('user_progress').select('resume_state, resume_updated_at')
         .eq('user_id', userId).eq('lesson_id', lessonId).maybeSingle();
       if (error) console.warn('Lesson position was loaded from this browser:', error.message);
       const draft = !error && timestamp(remote?.resume_updated_at) >= timestamp(local?.updatedAt)
@@ -157,7 +166,7 @@ export function createLessonResume(sb, {
       write(userId, lessonId, draft);
       pending = draft;
       clearTimeout(timer);
-      timer = setTimeout(flush, delay);
+      timer = setTimeout(() => flush().catch(() => {}), delay);
     },
     flush,
     async complete(answers) {

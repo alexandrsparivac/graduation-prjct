@@ -16,7 +16,6 @@ export const SECTIONS = [
   { key: 'reading',   tab: 'tab.reading',   unit: 'les.cnt.questions', seconds: 30, tone: 'geekblue' },
   { key: 'grammar',   tab: 'tab.grammar',   unit: 'les.cnt.exercises', seconds: 30, tone: 'orange' },
   { key: 'listening', tab: 'tab.listening', unit: 'les.cnt.clips',     seconds: 40, tone: 'magenta' },
-  { key: 'speaking',  tab: 'tab.speaking',  unit: 'les.cnt.sentences', seconds: 45, tone: 'green' },
   { key: 'quiz',      tab: 'tab.quiz',      unit: 'les.cnt.questions', seconds: 30, tone: 'volcano' },
   { key: 'tips',      tab: 'tab.tips',      unit: 'les.cnt.tips',      seconds: 8, tone: 'gold' },
 ];
@@ -50,7 +49,6 @@ export function buildFlow(c) {
     (c.grammar?.practice || []).forEach((p, i) => f.push({ kind: 'gap', section: 'grammar', p, index: i }));
   }
   (c.listening || []).forEach((it, i) => f.push({ kind: 'listen', section: 'listening', it, index: i }));
-  (c.speaking || []).forEach((it, i) => f.push({ kind: 'speak', section: 'speaking', it, index: i }));
   (c.quiz || []).forEach((q, i) => f.push({ kind: 'quiz', section: 'quiz', q, index: i }));
   if (len(c.tips)) f.push({ kind: 'tips', section: 'tips' });
   if (c.generation?.partial) f.push({ kind: 'loading', section: null });
@@ -67,7 +65,6 @@ function itemCount(key, c) {
     case 'reading': return len(c.reading?.questions);
     case 'grammar': return len(c.grammar?.practice);
     case 'listening': return len(c.listening);
-    case 'speaking': return len(c.speaking);
     case 'quiz': return len(c.quiz);
     case 'tips': return len(c.tips);
     default: return 0;

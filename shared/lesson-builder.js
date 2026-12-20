@@ -16,7 +16,6 @@ export const BUILDER_SECTIONS = [
   { key: 'reading', tab: 'tab.reading' },
   { key: 'grammar', tab: 'tab.grammar' },
   { key: 'listening', tab: 'tab.listening' },
-  { key: 'speaking', tab: 'tab.speaking' },
   { key: 'quiz', tab: 'tab.quiz' },
   { key: 'tips', tab: 'tab.tips' },
 ];
@@ -70,7 +69,6 @@ export function filterLessonContent(content, selection) {
   if (!selection.has('reading')) out.reading = null;
   if (!selection.has('grammar')) out.grammar = null;
   if (!selection.has('listening')) out.listening = [];
-  if (!selection.has('speaking')) out.speaking = [];
   if (!selection.has('quiz')) out.quiz = [];
   if (!selection.has('tips')) out.tips = [];
   return out;

@@ -51,7 +51,7 @@ export function createNeuralSpeech({ getToken, onError, fetchImpl = fetch,
       cache.delete(first);
     }
   }
-  async function speak(text, locale, { rate = 0.95, voiceType = 'male', onend, oncancel, onstart, onerror } = {}) {
+  async function speak(text, locale, { rate = 0.95, voiceType = 'female', onend, oncancel, onstart, onerror } = {}) {
     stop();
     const turn = { controller: new AbortController(), oncancel, stage: 'unlock' };
     active = turn;
@@ -128,7 +128,7 @@ export function createNeuralSpeech({ getToken, onError, fetchImpl = fetch,
         await stage('unlock', shortStage(unlocked));
         if (active !== turn) return;
         media.pause();
-        turn.url = createURL(new Blob([encoded], { type: 'audio/mpeg' }));
+        turn.url = createURL(new Blob([encoded], { type: 'audio/wav' }));
         media.src = turn.url;
         media.onended = () => {
           if (active !== turn) return;

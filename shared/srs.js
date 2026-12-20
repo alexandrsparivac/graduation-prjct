@@ -116,6 +116,13 @@ export function session(cards, today = new Date(), size = SESSION_SIZE) {
   return { cards: due.slice(0, size), remaining: Math.max(0, due.length - size) };
 }
 
+/** Voluntary practice includes saved words even before their scheduled date. */
+export function practiceSession(cards, size = SESSION_SIZE) {
+  const available = (cards || []).filter(card => card?.term).slice()
+    .sort((a, b) => String(a.due_on || '').localeCompare(String(b.due_on || '')));
+  return { cards: available.slice(0, size), remaining: Math.max(0, available.length - size) };
+}
+
 /** The three figures the dashboard shows about vocabulary. */
 export function vocabStats(cards, today = new Date()) {
   const list = cards || [];

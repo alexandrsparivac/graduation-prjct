@@ -4,36 +4,6 @@ import { t, tp, getLang, PASS } from '../lib/legacy.js';
 const number = (n) => new Intl.NumberFormat(getLang(), { maximumFractionDigits: 1 }).format(n);
 const date = (d) => new Intl.DateTimeFormat(getLang(), { day: 'numeric', month: 'short' }).format(d);
 
-export function WidgetIcon({ type }) {
-  const paths = {
-    streak: <path d="M13 3c1 5-4 6-2 10 1-2 3-3 4-4 3 3 4 5 3 8a6.5 6.5 0 0 1-12-1C4 11 8 8 13 3Z" />,
-    completed: <><rect x="4" y="4" width="16" height="16" rx="4" /><path d="m8 12 3 3 5-6" /></>,
-    average: <><path d="M4 19h16M6 15V9m6 6V5m6 10v-4" /><path d="m15 5 3-2 3 2" /></>,
-    words: <><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Z" /><path d="M12 6v14" /></>,
-  };
-  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[type] || paths.completed}</svg>;
-}
-
-export function Gauge({ value, total, label, size = 104 }) {
-  const share = total > 0 ? Math.max(0, Math.min(1, value / total)) : 0;
-  return <svg width={size} height={size} viewBox="0 0 100 100" className="dash-gauge" role="img" aria-label={label}>
-    <circle cx="50" cy="50" r="40" fill="none" stroke="var(--fill-strong)" strokeWidth="7" />
-    <circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round" pathLength="100" strokeDasharray={`${share * 100} 100`} transform="rotate(-90 50 50)" />
-    <text x="50" y="51" dominantBaseline="middle" textAnchor="middle" fill="var(--text)" fontSize="21" fontWeight="700">{number(Math.round(share * 100))}%</text>
-  </svg>;
-}
-
-export function Metric({ value, label, detail }) {
-  return <div className="dash-metric"><strong>{value}</strong><span>{label}</span>{detail && <small>{detail}</small>}</div>;
-}
-
-export function WeekStrip({ days }) {
-  return <div className="dash-week-strip">{days.map((d) => <div key={d.key} title={tp('dash.act.cell', d.count, { date: date(d.date) })}>
-    <span className={d.count ? 'is-active' : ''}>{d.count ? <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg> : <i />}</span>
-    <small>{new Intl.DateTimeFormat(getLang(), { weekday: 'narrow' }).format(d.date)}</small>
-  </div>)}</div>;
-}
-
 export function MonthCalendar({ now, counts }) {
   const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const offset = (new Date(now.getFullYear(), now.getMonth(), 1).getDay() + 6) % 7;

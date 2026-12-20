@@ -1,21 +1,5 @@
 import { useEffect } from 'react';
-import { motion } from 'framer-motion';
 import { t } from '../lib/legacy.js';
-import FaqAccordion from '../components/FaqAccordion.jsx';
-
-/* ---------- FAQ: accordion ---------- */
-
-function FaqDocs() {
-  return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }} className="grid gap-4 pt-6">
-      <div className="grid gap-2"><h1 className="text-2xl font-bold tracking-tight">{t('faq.title')}</h1><p className="text-sm text-[var(--text-secondary)]">{t('faq.sub')}</p></div>
-      <FaqAccordion />
-    </motion.div>
-  );
-}
-
-/* ---------- Terms + Privacy: one legal article with side table of contents ---------- */
-
 function TermsDocs({ autoPrivacy = false }) {
   const groups = [
     {
@@ -84,7 +68,6 @@ function TermsDocs({ autoPrivacy = false }) {
                   {s.prefix === 'priv' && s.n === 3 && (
                     <>
                       <p className="max-w-2xl text-[15px] leading-relaxed text-[var(--text-secondary)]">{t('priv.audio')}</p>
-                      <p className="max-w-2xl text-[15px] leading-relaxed text-[var(--text-secondary)]">{t('priv.recognition')}</p>
                     </>
                   )}
                 </div>
@@ -100,5 +83,5 @@ function TermsDocs({ autoPrivacy = false }) {
 export default function Docs({ doc }) {
   if (doc === 'priv') return <TermsDocs autoPrivacy />;
   if (doc === 'terms') return <TermsDocs />;
-  return <FaqDocs />;
+  return null;
 }

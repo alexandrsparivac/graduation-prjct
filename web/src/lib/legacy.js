@@ -20,12 +20,11 @@ export { loadCards, gradeCard, saveLessonVocabulary } from '../../../shared/voca
 export * from '../../../shared/srs.js';
 export { fetchAllRows } from '../../../shared/paginated-query.js';
 export {
-  getPrefs, getPref, setPref, resetPrefs, applyPrefs, onPrefsChange,
+  getPrefs, getPref, setPref, resetPrefs, setPrefsUser, applyPrefs, onPrefsChange,
   SPEECH_RATES, SPEECH_VOICES, speechRate, speechVoice, DEFAULTS,
 } from '../../../shared/prefs.js';
 export { profileLanguage, restoreProfileLanguage, saveProfileLanguage } from '../../../shared/profile-language.js';
 export { BUILDER_SECTIONS, BUILDER_PRESETS, decodeLessonSelection, filterLessonContent } from '../../../shared/lesson-builder.js';
 export { previousLessonMaterial, mergeLessonHistory, sanitizeLessonHistory } from '../../../shared/lesson-variation.js';
 export { createLessonResume, latestLessonDrafts, draftCompletion } from '../../../shared/lesson-resume.js';
-export { DASHBOARD_WIDGETS, createDashboardWidgets } from '../../../shared/dashboard-widgets.js';
 export { buildAccountExport } from '../../../shared/account-export.js';

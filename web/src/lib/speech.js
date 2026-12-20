@@ -5,9 +5,7 @@
 import { supabase } from './supabase.js';
 import { speechRate, speechVoice } from '../../../shared/prefs.js';
 import { createNeuralSpeech } from '../../../shared/neural-speech.js';
-import { createVoiceRecorder } from '../../../shared/voice-recorder.js';
 
-export { similarity } from '../../../shared/speech-match.js';
 
 async function getSpeechToken(refresh = false) {
   if (refresh) {
@@ -25,8 +23,6 @@ const neural = createNeuralSpeech({
     window.dispatchEvent(new CustomEvent('speecherror', { detail: error }));
   },
 });
-const recordVoice = createVoiceRecorder({ getToken: getSpeechToken });
-let recording;
 
 const BCP47 = {
   en: 'en-US', de: 'de-DE', fr: 'fr-FR', es: 'es-ES', it: 'it-IT', pt: 'pt-PT', nl: 'nl-NL', sv: 'sv-SE', no: 'nb-NO',
@@ -58,7 +54,8 @@ function findBrowserVoice(locale, voiceType) {
     const name = voice.name || '';
     return !oppositePattern.test(name) && namePattern.test(name);
   };
-  return (localVoices.length ? localVoices : voices)
+  // Never use a correctly gendered voice in the wrong language as a fallback.
+  return localVoices
     .filter(matchesVoiceType)
     .sort((a, b) => Number(NATURAL_VOICE_NAMES.test(b.name || '')) - Number(NATURAL_VOICE_NAMES.test(a.name || '')))[0]
     || null;
@@ -103,7 +100,6 @@ function speakInBrowser(text, locale, options) {
 }
 
 export const ttsSupported = !!(window.Audio || window.AudioContext || window.webkitAudioContext || (browserSpeech && window.SpeechSynthesisUtterance));
-export const sttSupported = !!(window.isSecureContext && navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
 
 // Use the selected Microsoft Neural voice on the server first. If its service
 // is unavailable and no server fallback can be reached, use the closest local
@@ -113,7 +109,9 @@ export const speak = (text, locale, options = {}) => {
   else neural.stop();
   // The saved preference controls every utterance, including callers that may
   // pass stale or speaker-specific options while sequencing dialogue lines.
-  const speechOptions = { ...options, rate: options.rate ?? speechRate(), voiceType: speechVoice() };
+  // Normal lesson audio always follows the saved selection. An explicit voice
+  // is only supplied by the Settings preview, so it can audition each option.
+  const speechOptions = { ...options, rate: options.rate ?? speechRate(), voiceType: options.voiceType ?? speechVoice() };
   return neural.speak(text, locale, {
     ...speechOptions,
     onerror: error => {
@@ -135,63 +133,5 @@ export function stopSpeaking() {
 }
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('pagehide', () => { stopSpeaking(); recording?.abort(); });
-}
-
-export function listen(locale, callbacks = {}) {
-  recording?.abort?.();
-  // Fast path: on-device recognition where the browser has it (no upload,
-  // result the moment you press the mic again). Otherwise the server path.
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (SR) {
-    try {
-      const rec = new SR();
-      rec.lang = locale;
-      rec.interimResults = false;
-      rec.maxAlternatives = 3;
-      let finished = false;
-      rec.onresult = (e) => {
-        const last = e.results[e.results.length - 1];
-        const alts = [];
-        for (let i = 0; i < last.length; i++) alts.push(last[i].transcript);
-        if (!finished && alts.length) {
-          finished = true;
-          callbacks.onresult?.(alts);
-        }
-      };
-      rec.onerror = (e) => callbacks.onerror?.(e.error || 'error');
-      rec.onend = () => callbacks.onend?.();
-      rec.onstart = () => callbacks.onstart?.();
-      rec.start();
-      recording = {
-        stop: () => { try { rec.stop(); } catch { /* already ended */ } },
-        abort: () => { try { rec.abort(); } catch { /* already ended */ } },
-      };
-      return recording;
-    } catch { /* fall through to the server recorder */ }
-  }
-  recording = recordVoice(locale, callbacks);
-  return recording;
-}
-
-// Practice uses OpenAI Whisper for consistent multilingual recognition.
-export function listenWithWhisper(locale, callbacks = {}) {
-  recording?.abort?.();
-  recording = recordVoice(locale, callbacks);
-  return recording;
-}
-
-// Warm the server speech cache (and connection) before the learner presses
-// play, so the first playback starts at once. Best effort, never blocks.
-export async function prefetchSpeech(text, locale) {
-  try {
-    const { data } = await supabase.auth.getSession();
-    const token = data.session?.access_token;
-    if (!token || !text?.trim()) return;
-    await fetch('/api/speech', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ text, locale, rate: speechRate(), voiceType: speechVoice() }),
-    });
-  } catch { /* first press just pays the normal cost */ }
+  window.addEventListener('pagehide', stopSpeaking);
 }

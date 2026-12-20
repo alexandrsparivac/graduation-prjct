@@ -34,13 +34,6 @@ async function rowsOrThrow(table, select, build) {
   return data || [];
 }
 
-async function countOrThrow(table, build) {
-  let q = supabase.from(table).select('id', { count: 'exact', head: true });
-  if (build) q = build(q);
-  const { count, error } = await q;
-  if (error) throw new Error(`${table}: ${error.message}`);
-  return count || 0;
-}
 
 // E-mailurile stau în auth.users (invizibil prin PostgREST), deci le
 // îmbogățim best-effort de pe server; fără cheie service lipsesc, dar
