@@ -283,7 +283,6 @@ export default function App() {
                 setView(route === 'onboarding' ? 'onboarding' : 'dashboard');
               }}
             />
-            <Footer onDoc={goDoc} />
           </>
         )}
       </div>

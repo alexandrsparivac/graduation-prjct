@@ -869,7 +869,6 @@ h3 { font-size: 1rem; font-weight: 600; line-height: 1.4; }
 .auth-shell { min-height: 0; padding-block: clamp(28px, 7vh, 64px); }
 .auth-shell::before, .auth-shell::after { display: none !important; }
 .auth-layout { width: min(100%, 460px); margin-inline: auto; gap: 16px; }
-.auth-header { min-width: 0; }
 .auth-form-wrap { width: 100%; }
 .auth-card { gap: 20px; border-radius: var(--radius-card); padding: clamp(20px, 3vw, 30px); }
 .auth-form-heading h1 { font-size: clamp(26px, 3vw, 32px); font-weight: 650; letter-spacing: -.04em; }

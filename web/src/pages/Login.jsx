@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { supabase } from '../lib/supabase.js';
 import { getProfile, missingSession } from '../lib/auth.js';
-import { getLang, getPref, setLang, setPref, t, UI_LANGS } from '../lib/legacy.js';
+import { getLang, t } from '../lib/legacy.js';
 import { BtnPrimary, BtnSecondary, Field, GoogleBtn, Msg } from '../components/ui.jsx';
-import { applyThemePrefs } from '../lib/theme.js';
 
 const EyeIcon = (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" /><circle cx="12" cy="12" r="3" /></svg>
@@ -35,21 +34,8 @@ export default function Login({ onAuthed, recovering, onCancelRecovery }) {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [interfaceLang, setInterfaceLang] = useState(getLang());
-  const [theme, setTheme] = useState(getPref('theme'));
   const [recoveryUserId, setRecoveryUserId] = useState(null);
   const say = (text, kind = 'error') => setMsg({ kind, text });
-  const changeInterfaceLanguage = async (event) => {
-    const code = event.target.value;
-    await setLang(code);
-    setInterfaceLang(code);
-  };
-  const changeTheme = (event) => {
-    const value = event.target.value;
-    setPref('theme', value);
-    setTheme(value);
-    applyThemePrefs();
-  };
 
   // Password-recovery callback landing in this app (hash params).
   useEffect(() => {
@@ -210,50 +196,28 @@ export default function Login({ onAuthed, recovering, onCancelRecovery }) {
       className="auth-shell relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-4 py-8 sm:px-6 sm:py-12"
     >
       <div className="auth-layout grid w-full">
-        <div className="auth-header flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <img src="/img/logo-linguadeck.svg" alt="" className="h-8 w-8 rounded-lg" />
-            <span className="text-sm font-semibold tracking-tight">LinguaDeck</span>
-          </div>
-          {(view === 'login' || view === 'register') ? (
-            <div role="tablist" aria-label={t('auth.switch.label')} className="flex w-fit rounded-lg bg-[var(--fill)] p-1">
-              {[
-                { id: 'login', label: t('auth.switch.signIn') },
-                { id: 'register', label: t('auth.switch.signUp') },
-              ].map((option) => (
-                <motion.button
-                  key={option.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={view === option.id}
-                  onClick={() => view !== option.id && switchView(option.id)}
-                  className={`relative rounded-lg px-4 py-2 text-sm transition-colors ${view === option.id ? 'font-semibold text-[var(--on-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text)]'}`}
-                >
-                  {view === option.id && <motion.span initial={{ opacity: 0.7 }} animate={{ opacity: 1 }} className="absolute inset-0 rounded-lg bg-[var(--primary)]" transition={{ duration: 0.16 }} />}
-                  <span className="relative z-10">{option.label}</span>
-                </motion.button>
-              ))}
-            </div>
-          ) : <span className="flex-1" aria-hidden="true" />}
-          <div className="flex items-center gap-1">
-            <label title={`${t('set.language')}: ${UI_LANGS.find(option => option.code === interfaceLang)?.label || interfaceLang}`} className="relative grid h-10 w-10 cursor-pointer place-items-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--fill)] hover:text-[var(--text)]">
-              <span className="sr-only">{t('set.language')}</span>
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 0 20M12 2a15.3 15.3 0 0 0 0 20"/></svg>
-              <select id="auth-interface-language" value={interfaceLang} onChange={changeInterfaceLanguage} aria-label={t('set.language')} className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
-                {UI_LANGS.map(option => <option key={option.code} value={option.code}>{option.label}</option>)}
-              </select>
-            </label>
-            <label title={`${t('set.theme')}: ${t(`set.theme.${theme}`)}`} className="relative grid h-10 w-10 cursor-pointer place-items-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--fill)] hover:text-[var(--text)]">
-              <span className="sr-only">{t('set.theme')}</span>
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
-              <select id="auth-theme" value={theme} onChange={changeTheme} aria-label={t('set.theme')} className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
-                {['system', 'light', 'dark'].map(option => <option key={option} value={option}>{t(`set.theme.${option}`)}</option>)}
-              </select>
-            </label>
-          </div>
-        </div>
         <div className="auth-form-wrap grid min-w-0">
           <section className="auth-card grid min-w-0 content-start gap-5 rounded-2xl border border-[var(--border-secondary)] bg-[var(--bg-container)] p-5 sm:p-7">
+            {(view === 'login' || view === 'register') && (
+              <div role="tablist" aria-label={t('auth.switch.label')} className="grid grid-cols-2 rounded-lg bg-[var(--fill)] p-1">
+                {[
+                  { id: 'login', label: t('auth.switch.signIn') },
+                  { id: 'register', label: t('auth.switch.signUp') },
+                ].map((option) => (
+                  <motion.button
+                    key={option.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={view === option.id}
+                    onClick={() => view !== option.id && switchView(option.id)}
+                    className={`relative min-h-11 rounded-md px-4 py-2 text-sm transition-colors ${view === option.id ? 'font-semibold text-[var(--on-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text)]'}`}
+                  >
+                    {view === option.id && <motion.span initial={{ opacity: 0.7 }} animate={{ opacity: 1 }} className="absolute inset-0 rounded-md bg-[var(--primary)]" transition={{ duration: 0.16 }} />}
+                    <span className="relative z-10">{option.label}</span>
+                  </motion.button>
+                ))}
+              </div>
+            )}
             <AnimatePresence mode="wait" initial={false}>
       {view === 'login' && (
         <motion.section key="login" initial={{ opacity: 0.7 }} animate={{ opacity: 1 }} exit={{ opacity: 1, transition: { duration: 0 } }} transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }} className="grid gap-5">
