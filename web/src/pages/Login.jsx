@@ -13,11 +13,11 @@ function PwField({ id, label, placeholder, value, onChange, autoComplete, minLen
   const [show, setShow] = useState(false);
   return (
     <Field label={label}>
-      <span className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-layout)] px-3">
+      <span className="password-field flex min-h-[56px] items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-layout)] px-3">
         <input
           id={id} type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder} autoComplete={autoComplete} minLength={minLength} required
-          className="w-full bg-transparent py-3 text-sm text-[var(--text)] outline-none placeholder:text-[var(--text-tertiary)]"
+          className="min-h-[56px] w-full bg-transparent py-3 text-sm text-[var(--text)] outline-none placeholder:text-[var(--text-tertiary)]"
         />
         <button type="button" onClick={() => setShow(!show)} aria-label={t('aria.showPassword')} className="flex-none rounded-md p-1 text-[var(--text-tertiary)] transition-colors hover:text-[var(--text)]">
           {EyeIcon}
@@ -211,7 +211,7 @@ export default function Login({ onAuthed, recovering, onCancelRecovery }) {
     >
       <div className="auth-layout grid w-full">
         <div className="auth-form-wrap grid min-w-0">
-          <section className="auth-card grid min-w-0 content-start gap-5 rounded-2xl border border-[var(--border-secondary)] bg-[var(--bg-container)] p-5 sm:p-7">
+          <section className="auth-card grid min-w-0 content-start gap-5">
             <div className="flex justify-end gap-1">
               <label title={`${t('set.language')}: ${UI_LANGS.find(option => option.code === interfaceLang)?.label || interfaceLang}`} className="relative grid h-10 w-10 cursor-pointer place-items-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--fill)] hover:text-[var(--text)]">
                 <span className="sr-only">{t('set.language')}</span>

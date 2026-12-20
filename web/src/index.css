@@ -864,11 +864,13 @@ h3 { font-size: 1rem; font-weight: 600; line-height: 1.4; }
 .auth-shell::before, .auth-shell::after { display: none !important; }
 .auth-layout { width: min(100%, 460px); margin-inline: auto; gap: 16px; }
 .auth-form-wrap { width: 100%; }
-.auth-card { gap: 20px; border-radius: var(--radius-card); padding: clamp(20px, 3vw, 30px); }
+.auth-card { gap: 20px; border: 0; border-radius: 0; padding: 0; background: transparent; box-shadow: none; }
 .auth-form-heading h1 { font-size: clamp(26px, 3vw, 32px); font-weight: 650; letter-spacing: -.04em; }
-.auth-form-wrap input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; }
+.auth-form-wrap input:not([type="checkbox"]):not([type="radio"]) { min-height: 56px; }
 .auth-card input:not([type="checkbox"], [type="radio"]) { border-radius: var(--radius-control); background: var(--bg-layout); }
 .auth-card input:not([type="checkbox"], [type="radio"]):focus { border-color: var(--text-secondary); box-shadow: none; }
+.auth-card .password-field:focus-within { border-color: var(--text-secondary); outline: 2px solid var(--text); outline-offset: 3px; }
+.auth-card .password-field input:focus-visible { outline: none; }
 .auth-card button { min-height: 44px; border-radius: var(--radius-button) !important; }
 
 .settings-page { gap: clamp(20px, 3vw, 36px); }
